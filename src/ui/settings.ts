@@ -26,12 +26,13 @@ export function parseSettings(
 }
 
 /** Separate seeds per random stream, so one stream never shifts another. */
-export type Stream = 'computer-fleet' | 'human-fleet' | 'ai';
+export type Stream = 'computer-fleet' | 'human-fleet' | 'ai' | 'next-match';
 
 const STREAM_SALT: Record<Stream, number> = {
   'computer-fleet': 1,
   'human-fleet': 2,
   ai: 3,
+  'next-match': 4,
 };
 
 export function streamSeed(seed: number, stream: Stream): number {

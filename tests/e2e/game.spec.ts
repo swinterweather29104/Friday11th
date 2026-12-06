@@ -125,7 +125,11 @@ test('plays a full seeded game to a win, then plays again', async ({
     page.getByRole('list', { name: 'Their properties' }).getByRole('listitem'),
   ).toHaveText(Array(5).fill(/acquired/));
 
+  const seedLink = page.getByRole('link', { name: String(SEED) });
+  await expect(seedLink).toHaveAttribute('href', `?seed=${SEED}`);
   await page.getByRole('button', { name: 'Play again' }).click();
+  // The rematch has its own seed, so the footer link reproduces it.
+  await expect(seedLink).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Set up your portfolio' }),
   ).toBeVisible();
