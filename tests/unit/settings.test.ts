@@ -25,10 +25,10 @@ describe('parseSettings', () => {
 
 describe('streamSeed', () => {
   it('gives each stream its own unsigned 32-bit seed', () => {
-    const seeds = (['computer-fleet', 'human-fleet', 'ai'] as const).map((s) =>
-      streamSeed(42, s),
-    );
-    expect(new Set(seeds).size).toBe(3);
+    const seeds = (
+      ['computer-fleet', 'human-fleet', 'ai', 'next-match'] as const
+    ).map((s) => streamSeed(42, s));
+    expect(new Set(seeds).size).toBe(4);
     for (const s of seeds) {
       expect(Number.isInteger(s) && s >= 0 && s <= 0xffffffff).toBe(true);
     }

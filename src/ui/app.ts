@@ -92,11 +92,15 @@ function cellRange(p: Placement): string {
 }
 
 export function mountApp(root: HTMLElement, settings: Settings): void {
-  const rng = {
-    computerFleet: createRng(streamSeed(settings.seed, 'computer-fleet')),
-    humanFleet: createRng(streamSeed(settings.seed, 'human-fleet')),
-    ai: createRng(streamSeed(settings.seed, 'ai')),
-  };
+  const streams = (seed: number) => ({
+    computerFleet: createRng(streamSeed(seed, 'computer-fleet')),
+    humanFleet: createRng(streamSeed(seed, 'human-fleet')),
+    ai: createRng(streamSeed(seed, 'ai')),
+  });
+  // Each match gets its own seed, so the footer link reproduces the current one.
+  const nextMatchSeed = createRng(streamSeed(settings.seed, 'next-match'));
+  let matchSeed = settings.seed;
+  let rng = streams(matchSeed);
 
   let phase: Phase = 'setup';
   let difficulty: Difficulty = 'medium';
@@ -220,11 +224,7 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
     playAgainButton,
   );
 
-  const seedLink = el(
-    'a',
-    { href: `?seed=${settings.seed}` },
-    String(settings.seed),
-  );
+  const seedLink = el('a');
   root.replaceChildren(
     el(
       'main',
@@ -346,6 +346,8 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
   }
 
   function playAgain() {
+    matchSeed = Math.floor(nextMatchSeed() * 0x100000000);
+    rng = streams(matchSeed);
     phase = 'setup';
     game = null;
     busy = false;
@@ -549,6 +551,8 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
   }
 
   function render() {
+    seedLink.href = `?seed=${matchSeed}`;
+    seedLink.textContent = String(matchSeed);
     setup.hidden = phase !== 'setup';
     battle.hidden = phase === 'setup';
     playAgainButton.hidden = phase !== 'over';
