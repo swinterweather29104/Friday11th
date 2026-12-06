@@ -15,27 +15,27 @@ Rules for every agent (and human) working in this repo. If something here confli
 
 Use these terms consistently in UI copy, code, and tests.
 
-| Battleship  | Door Wars                          |
-| ----------- | ---------------------------------- |
-| Board       | Portfolio                          |
-| Ship        | Property                           |
-| Ship cell   | Door                               |
-| Hit         | Door won                           |
-| Miss        | Vacant lot                         |
-| Sunk        | Property acquired                  |
-| Win         | Won every door (all 17)            |
+| Battleship | Door Wars               |
+| ---------- | ----------------------- |
+| Board      | Portfolio               |
+| Ship       | Property                |
+| Ship cell  | Door                    |
+| Hit        | Door won                |
+| Miss       | Vacant lot              |
+| Sunk       | Property acquired       |
+| Win        | Won every door (all 17) |
 
 ### Properties
 
 Each player's portfolio is a 10×10 grid (columns A–J, rows 1–10) holding exactly these 5 properties, 17 doors total:
 
-| Property           | Doors |
-| ------------------ | ----- |
-| Apartment Community | 5    |
-| HOA                | 4     |
-| Mixed-Use Building | 3     |
-| Townhomes          | 3     |
-| Duplex             | 2     |
+| Property            | Doors |
+| ------------------- | ----- |
+| Apartment Community | 5     |
+| HOA                 | 4     |
+| Mixed-Use Building  | 3     |
+| Townhomes           | 3     |
+| Duplex              | 2     |
 
 ### Placement
 
@@ -97,15 +97,15 @@ tests/
 
 These are the canonical scripts. Keep them working.
 
-| Command              | Purpose                                 |
-| -------------------- | --------------------------------------- |
-| `npm ci`             | Install                                 |
-| `npm run dev`        | Local dev server                        |
-| `npm run build`      | Production build to `dist/`             |
-| `npm run typecheck`  | `tsc --noEmit`                          |
-| `npm run lint`       | ESLint + Prettier check                 |
-| `npm test`           | Vitest unit tests (including AI benchmark) |
-| `npm run test:e2e`   | Playwright tests                        |
+| Command             | Purpose                                    |
+| ------------------- | ------------------------------------------ |
+| `npm ci`            | Install                                    |
+| `npm run dev`       | Local dev server                           |
+| `npm run build`     | Production build to `dist/`                |
+| `npm run typecheck` | `tsc --noEmit`                             |
+| `npm run lint`      | ESLint + Prettier check                    |
+| `npm test`          | Vitest unit tests (including AI benchmark) |
+| `npm run test:e2e`  | Playwright tests                           |
 
 ## Testing
 
