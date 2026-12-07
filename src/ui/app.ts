@@ -26,6 +26,7 @@ import {
   type PropertyId,
 } from '../game/types';
 import { BoardView, type CellView } from './board';
+import { icon, type IconName } from './icons';
 import { streamSeed, type Settings } from './settings';
 
 type Phase = 'setup' | 'battle' | 'over';
@@ -45,8 +46,6 @@ const TURN_ERROR: Partial<Record<TurnError, string>> = {
   'already-targeted': 'You already made an offer there. Pick another cell.',
 };
 
-const SYMBOL = { vacant: '•', doorWon: '✕', acquired: '■' } as const;
-
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Partial<HTMLElementTagNameMap[K]> = {},
@@ -65,6 +64,19 @@ function propertyIndex(
     for (const c of placementCells(p)) map.set(toIndex(c), p);
   }
   return map;
+}
+
+/** Icon, name, and one pip per door. */
+function propertyLabel(propertyId: PropertyId): Node[] {
+  const { name, doors } = getProperty(propertyId);
+  const pips = el('span', { className: 'pips' });
+  pips.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < doors; i++) pips.append(el('span', { className: 'pip' }));
+  return [
+    icon(propertyId),
+    el('span', { className: 'property-name' }, `${name} (${doors})`),
+    pips,
+  ];
 }
 
 /** Keep the whole property on the board, anchored at the chosen cell. */
@@ -199,10 +211,41 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
   );
   playAgainButton.addEventListener('click', playAgain);
 
+  const closingVerdict = el('p', { className: 'closing-verdict' });
+  const closingBody = el('tbody');
+  const columnHead = (text: string) => {
+    const th = el('th', {}, text);
+    th.scope = 'col';
+    return th;
+  };
+  const closing = el(
+    'section',
+    { className: 'closing' },
+    el('h2', {}, 'Closing statement'),
+    closingVerdict,
+    el(
+      'table',
+      {},
+      el(
+        'thead',
+        {},
+        el(
+          'tr',
+          {},
+          el('td'),
+          columnHead('Your company'),
+          columnHead('Their company'),
+        ),
+      ),
+      closingBody,
+    ),
+  );
+
   const battle = el(
     'section',
     { className: 'battle' },
     score,
+    closing,
     el(
       'div',
       { className: 'boards' },
@@ -231,7 +274,7 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
       { className: 'shell' },
       el(
         'header',
-        {},
+        { className: 'masthead' },
         el('h1', {}, 'Door Wars'),
         el(
           'p',
@@ -455,27 +498,28 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
       const door = doors.get(i);
       const state = portfolio?.cells[i] ?? 'unknown';
       const classes: string[] = [];
-      let symbol = '';
+      let cellIcon: IconName | null = null;
       let label = 'empty';
       if (door) {
         classes.push('door');
+        cellIcon = door.propertyId;
         label = getProperty(door.propertyId).name;
         if (selected === door.propertyId) classes.push('selected');
       }
       if (state === 'vacant') {
         classes.push('vacant');
-        symbol = SYMBOL.vacant;
+        cellIcon = 'vacant';
         label = 'vacant lot';
       } else if (state === 'door-won' && door) {
         const isAcquired = acquired.has(i);
         classes.push(isAcquired ? 'acquired' : 'won');
-        symbol = isAcquired ? SYMBOL.acquired : SYMBOL.doorWon;
+        cellIcon = isAcquired ? 'acquired' : 'key';
         label += isAcquired ? ', acquired by them' : ', door won by them';
       }
       if (previewed.has(i)) classes.push(valid ? 'preview' : 'preview-invalid');
       if (phase !== 'setup' && lastShot.computer === i) classes.push('last');
       return {
-        symbol,
+        icon: cellIcon,
         label,
         className: classes.join(' '),
         disabled: phase !== 'setup',
@@ -492,29 +536,31 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
       phase === 'over' ? propertyIndex(portfolio.placements) : null;
     return portfolio.cells.map((state, i) => {
       const classes: string[] = [];
-      let symbol = '';
+      let cellIcon: IconName | null = null;
       let label = 'not yet targeted';
       const acquiredId = acquired.get(i);
       if (state === 'vacant') {
         classes.push('vacant');
-        symbol = SYMBOL.vacant;
+        cellIcon = 'vacant';
         label = 'vacant lot';
       } else if (acquiredId) {
         classes.push('acquired');
-        symbol = SYMBOL.acquired;
+        cellIcon = 'acquired';
         label = `door won, ${getProperty(acquiredId).name} acquired`;
       } else if (state === 'door-won') {
         classes.push('won');
-        symbol = SYMBOL.doorWon;
+        cellIcon = 'key';
         label = 'door won';
       } else if (hidden?.has(i)) {
-        const name = getProperty(hidden.get(i)?.propertyId ?? 'duplex').name;
+        const id = hidden.get(i)?.propertyId ?? 'duplex';
+        const name = getProperty(id).name;
+        cellIcon = id;
         classes.push('door', 'revealed');
         label = `${name}, not won`;
       }
       if (lastShot.human === i) classes.push('last');
       return {
-        symbol,
+        icon: cellIcon,
         label,
         className: classes.join(' '),
         disabled: phase !== 'battle' || state !== 'unknown',
@@ -530,6 +576,8 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
     const acquired = new Set(
       acquiredProperties(portfolio).map((a) => a.propertyId),
     );
+    // Safari drops list semantics when list-style is none.
+    list.setAttribute('role', 'list');
     list.setAttribute(
       'aria-label',
       `${owner === 'their' ? 'Their' : 'Your'} properties`,
@@ -539,14 +587,41 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
         el(
           'li',
           { className: acquired.has(p.id) ? 'is-acquired' : '' },
-          `${p.name} (${p.doors})`,
-          el(
-            'span',
-            { className: 'tag' },
-            acquired.has(p.id) ? ' — acquired' : '',
-          ),
+          ...propertyLabel(p.id),
+          ...(acquired.has(p.id)
+            ? [el('span', { className: 'stamp' }, 'acquired')]
+            : []),
         ),
       ),
+    );
+  }
+
+  function renderClosing(human: Portfolio, computer: Portfolio) {
+    const offers = (p: Portfolio) =>
+      p.cells.filter((c) => c !== 'unknown').length;
+    const rows: [string, string, string][] = [
+      [
+        'Doors won',
+        `${doorsWon(computer)} of ${TOTAL_DOORS}`,
+        `${doorsWon(human)} of ${TOTAL_DOORS}`,
+      ],
+      [
+        'Properties acquired',
+        `${acquiredProperties(computer).length} of ${PROPERTIES.length}`,
+        `${acquiredProperties(human).length} of ${PROPERTIES.length}`,
+      ],
+      ['Offers made', String(offers(computer)), String(offers(human))],
+    ];
+    closingVerdict.textContent =
+      game?.winner === 'human'
+        ? 'Deal closed. Their whole portfolio is under your management.'
+        : 'Deal closed. Your portfolio is under their management.';
+    closingBody.replaceChildren(
+      ...rows.map(([label, you, them]) => {
+        const head = el('th', {}, label);
+        head.scope = 'row';
+        return el('tr', {}, head, el('td', {}, you), el('td', {}, them));
+      }),
     );
   }
 
@@ -572,7 +647,12 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
       for (const p of PROPERTIES) {
         const button = propertyButtons.get(p.id);
         if (!button) continue;
-        button.textContent = `${p.name} (${p.doors})${placed.has(p.id) ? ' ✓' : ''}`;
+        button.replaceChildren(
+          ...propertyLabel(p.id),
+          ...(placed.has(p.id)
+            ? [el('span', { className: 'stamp' }, 'placed')]
+            : []),
+        );
         button.setAttribute('aria-pressed', String(selected === p.id));
         button.classList.toggle('placed', placed.has(p.id));
       }
@@ -587,6 +667,8 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
     const human = game.portfolios.human;
     const computer = game.portfolios.computer;
     score.textContent = `Opponent: ${DIFFICULTY_LABEL[difficulty]} · Doors won — You: ${doorsWon(computer)}/${TOTAL_DOORS} · Them: ${doorsWon(human)}/${TOTAL_DOORS}`;
+    closing.hidden = phase !== 'over';
+    if (phase === 'over') renderClosing(human, computer);
     theirBoard.setBusy(busy);
     theirBoard.render(theirCells(computer));
     ownBoard.render(ownCells(human));
