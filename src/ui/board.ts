@@ -1,8 +1,10 @@
 import { coordLabel, fromIndex } from '../game/coords';
 import { BOARD_SIZE, type Coord } from '../game/types';
+import { icon, type IconName } from './icons';
 
 export interface CellView {
-  readonly symbol: string;
+  /** Drawn in the cell so state never relies on color alone. */
+  readonly icon: IconName | null;
   /** Read after the coordinate, e.g. "door won" -> "B7, door won". */
   readonly label: string;
   readonly className: string;
@@ -86,7 +88,10 @@ export class BoardView {
     views.forEach((view, i) => {
       const button = this.cells[i];
       if (!button) return;
-      button.textContent = view.symbol;
+      if ((button.dataset.icon ?? '') !== (view.icon ?? '')) {
+        button.dataset.icon = view.icon ?? '';
+        button.replaceChildren(...(view.icon ? [icon(view.icon)] : []));
+      }
       button.className = `cell ${view.className}`.trim();
       button.setAttribute(
         'aria-label',
