@@ -26,3 +26,22 @@ test('has no horizontal scroll at 360px wide', async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('has no horizontal scroll at 360px wide during a game', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('./?seed=1&delay=0');
+  await page.getByRole('button', { name: 'Randomize' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await page
+    .getByRole('group', { name: 'Their portfolio' })
+    .getByRole('button', { name: /^J10,/ })
+    .click();
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
