@@ -576,6 +576,8 @@ export function mountApp(root: HTMLElement, settings: Settings): void {
     const acquired = new Set(
       acquiredProperties(portfolio).map((a) => a.propertyId),
     );
+    // Safari drops list semantics when list-style is none.
+    list.setAttribute('role', 'list');
     list.setAttribute(
       'aria-label',
       `${owner === 'their' ? 'Their' : 'Your'} properties`,
