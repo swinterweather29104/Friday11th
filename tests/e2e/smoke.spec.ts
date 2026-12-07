@@ -45,3 +45,12 @@ test('has no horizontal scroll at 360px wide during a game', async ({
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('serves its own tab icon', async ({ page }) => {
+  await page.goto('./');
+  const href = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(href).toBeTruthy();
+  const response = await page.request.get(new URL(href ?? '', page.url()).href);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+});
